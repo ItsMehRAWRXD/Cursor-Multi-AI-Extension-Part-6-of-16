@@ -1,0 +1,44 @@
+{
+  "name": "amazon-q-private-ide",
+  "version": "1.0.0",
+  "description": "Amazon Q Assistant for Private IDE - Direct AWS Bedrock integration",
+  "main": "src/extension.js",
+  "scripts": {
+    "build": "node build.js",
+    "package": "npm run build && node package.js",
+    "test": "node test.js",
+    "start": "node src/extension.js"
+  },
+  "keywords": [
+    "amazon",
+    "aws",
+    "ai",
+    "assistant",
+    "q",
+    "bedrock",
+    "claude",
+    "developer",
+    "ide",
+    "extension"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.0.0",
+    "@aws-sdk/credential-providers": "^3.0.0"
+  },
+  "devDependencies": {
+    "archiver": "^6.0.2"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/amazonq-private-ide-extension"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/amazonq-private-ide-extension/issues"
+  },
+  "homepage": "https://github.com/yourusername/amazonq-private-ide-extension#readme"
+}

@@ -1,0 +1,92 @@
+# Multi-AI Copilot
+
+Use multiple AI assistants in VS Code with web login - no API keys needed!
+
+## Supported AI Providers
+
+- **Kimi** (kimi.com)
+- **Gemini** (gemini.google.com)
+- **Claude** (console.anthropic.com)
+- **Cursor** (cursor.com/agents)
+
+## Features
+
+- Switch between AI providers instantly
+- Web authentication for all providers
+- Same commands work with any AI
+- Sessions persist for 30 days
+
+## Setup
+
+1. Install extension
+2. Choose default AI provider
+3. Login to your chosen AI
+4. Start coding!
+
+## Commands
+
+- `Ctrl+Shift+A` - Ask AI
+- `Ctrl+Shift+P` - Switch Provider
+- `Multi-AI: Login to Current AI` - Login
+- `Multi-AI: Explain Code` - Explain selected code
+- `Multi-AI: Optimize Code` - Get optimization suggestions
+- `Multi-AI: Generate Code` - Generate code from description
+
+## Quick Start
+
+### Login to Kimi
+1. Press `Ctrl+Shift+P`
+2. Type "Multi-AI: Login to Kimi"
+3. Browser opens to kimi.com
+4. Login with your account
+5. Done!
+
+### Login to Gemini
+1. Press `Ctrl+Shift+P`
+2. Type "Multi-AI: Login to Gemini"
+3. Browser opens to gemini.google.com
+4. Login with Google account
+5. Done!
+
+### Login to Claude
+1. Press `Ctrl+Shift+P`
+2. Type "Multi-AI: Login to Claude"
+3. Browser opens to console.anthropic.com
+4. Login with your account
+5. Done!
+
+### Login to Cursor
+1. Press `Ctrl+Shift+P`
+2. Type "Multi-AI: Login to Cursor"
+3. Browser opens to cursor.com/agents
+4. Login with your account
+5. Done!
+
+## Switching Providers
+
+Press `Ctrl+Shift+P` and select your preferred AI:
+- Kimi
+- Gemini
+- Claude
+- Cursor
+
+All your sessions are saved, so you can switch instantly!
+
+## Configuration
+
+Open Settings and search for "Multi-AI Copilot":
+- `defaultProvider`: Choose your default AI (kimi, gemini, claude, cursor)
+
+## How It Works
+
+- Opens browser to AI website
+- You login with existing account
+- Extension captures session
+- Use AI directly in VS Code
+- Sessions last 30 days
+
+## Requirements
+
+- VS Code 1.74.0+
+- Chrome/Chromium browser
+- Account on your chosen AI platform

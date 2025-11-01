@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swarm-Enhanced File Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(0, 255, 255, 0.1);
+            border-bottom: 2px solid #00ffff;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px #00ffff;
+        }
+
+        .header .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-bottom: 1px solid #00ffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            color: #ffffff;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: rgba(0, 255, 255, 0.2);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            color: #ffffff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background: rgba(0, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn.primary {
+            background: #00ffff;
+            color: #000;
+        }
+
+        .btn.danger {
+            border-color: #ff4444;
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .btn.danger:hover {
+            background: rgba(255, 68, 68, 0.2);
+        }
+
+        .swarm-stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .stat-label {
+            color: #888;
+        }
+
+        .stat-value {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .file-container {
+            padding: 20px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        thead {
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #00ffff;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+        }
+
+        th:hover {
+            background: rgba(0, 255, 255, 0.15);
+        }
+
+        th::after {
+            content: '↕';
+            margin-left: 8px;
+            opacity: 0.5;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        tr {
+            transition: all 0.3s ease;
+        }
+
+        tr:hover {
+            background: rgba(0, 255, 255, 0.05);
+        }
+
+        .file-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background-size: cover;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        .icon-dir {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGZvbGRlciB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHJ4PSIyIiBmaWxsPSIjMDBmZmZmIi8+CjxwYXRoIGQ9Ik0xMiA0VjIwTTE1IDdMMjAgMTJMMTUgMTdNMjAgMTJINCIgc3Ryb2tlPSIjMDBmZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K');
+        }
+
+        .icon-file {
+            background-image: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE0IDJINmEyIDIgMCAwMCAwIDQgVjIwYTIgMiAwIDAgMCA0IDJIMThBMjIgMiAwIDAgMCAyMCAxOFY4TDE0IDJaIiBmaWxsPSIjMDBmZmZmIi8+CjxwYXRoIGQ9Ik0xNCAyVjhsNiA2SDE2YTIgMiAwIDAgMS0yLTJWMnoiIGZpbGw9IiNmZmZmZmYiLz4KPC9zdmc+Cg==');
+        }
+
+        .file-link {
+            color: #ffffff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            transition: color 0.3s ease;
+        }
+
+        .file-link:hover {
+            color: #00ffff;
+        }
+
+        .file-size {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .file-date {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .context-menu {
+            position: absolute;
+            background: rgba(10, 10, 15, 0.95);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 8px 0;
+            min-width: 200px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .context-menu.show {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 10px 15px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .context-menu-item:hover {
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .context-menu-item.danger {
+            color: #ff4444;
+        }
+
+        .context-menu-item.danger:hover {
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #00ffff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .entropy-indicator {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 10, 15, 0.9);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 200px;
+            backdrop-filter: blur(10px);
+        }
+
+        .entropy-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .entropy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff 0%, #ffaa00 50%, #ff4444 100%);
+            transition: width 0.5s ease;
+        }
+
+        .file-glyph {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .glyph-agent {
+            background: #00ffff;
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        .glyph-high-entropy {
+            background: #ff4444;
+            box-shadow: 0 0 15px #ff4444;
+            animation: entropyPulse 2s infinite;
+        }
+
+        .glyph-fused {
+            background: #ffaa00;
+            box-shadow: 0 0 12px #ffaa00;
+        }
+
+        .glyph-quarantined {
+            background: #888;
+            box-shadow: 0 0 8px #888;
+        }
+
+        @keyframes entropyPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+        }
+
+        .fusion-trail {
+            position: absolute;
+            height: 2px;
+            background: linear-gradient(90deg, #00ffff, #ffaa00, #ff4444);
+            pointer-events: none;
+            z-index: 5;
+            animation: fusionFlow 3s ease-in-out infinite;
+        }
+
+        @keyframes fusionFlow {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .agent-popup {
+            position: absolute;
+            background: rgba(10, 10, 15, 0.95);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 12px;
+            min-width: 250px;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .agent-popup.show {
+            display: block;
+        }
+
+        .agent-metadata {
+            margin-bottom: 8px;
+        }
+
+        .agent-capabilities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 8px;
+        }
+
+        .capability-tag {
+            background: rgba(0, 255, 255, 0.2);
+            color: #00ffff;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        .llm-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(10, 10, 15, 0.9);
+            border: 1px solid #00ffff;
+            border-radius: 8px;
+            padding: 15px;
+            min-width: 300px;
+            backdrop-filter: blur(10px);
+        }
+
+        .llm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .llm-tokens {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .llm-memory {
+            height: 100px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            padding: 8px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        .memory-entry {
+            margin-bottom: 4px;
+            padding: 2px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .memory-source {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .glyph-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .swarm-stats {
+                justify-content: center;
+            }
+
+            .file-container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🧠 Swarm File Manager</h1>
+        <div class="subtitle">Agent-Enhanced File System with Entropy Monitoring</div>
+    </div>
+
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" class="search-input" placeholder="Search files..." id="searchInput">
+            <button class="btn" onclick="filterFiles()">🔍 Search</button>
+            <button class="btn" onclick="clearSearch()">❌ Clear</button>
+        </div>
+
+        <div class="swarm-stats">
+            <div class="stat">
+                <div class="stat-label">Total Files</div>
+                <div class="stat-value" id="totalFiles">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Avg Entropy</div>
+                <div class="stat-value" id="avgEntropy">0.0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Active Agents</div>
+                <div class="stat-value" id="activeAgents">0</div>
+            </div>
+        </div>
+
+        <div>
+            <button class="btn primary" onclick="refreshFiles()">🔄 Refresh</button>
+            <button class="btn" onclick="triggerFusion()">⚡ Fusion</button>
+            <button class="btn danger" onclick="quarantineCheck()">🛡️ Quarantine</button>
+        </div>
+    </div>
+
+    <div class="entropy-indicator">
+        <div>System Entropy</div>
+        <div class="entropy-bar">
+            <div class="entropy-fill" id="entropyFill" style="width: 50%"></div>
+        </div>
+        <div style="font-size: 12px; color: #888; margin-top: 5px;">
+            <span id="entropyValue">0.5</span> / 1.0
+        </div>
+    </div>
+
+    <div class="file-container">
+        <div id="loading" class="loading">Loading file system...</div>
+        <table id="fileTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">Name</th>
+                    <th onclick="sortTable(1)">Size</th>
+                    <th onclick="sortTable(2)">Modified</th>
+                    <th onclick="sortTable(3)">Agent Status</th>
+                </tr>
+            </thead>
+            <tbody id="fileBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="viewFileInfo()">📋 File Info</div>
+        <div class="context-menu-item" onclick="agentifyFile()">🤖 Agentify</div>
+        <div class="context-menu-item" onclick="calculateEntropy()">📊 Entropy</div>
+        <div class="context-menu-item" onclick="viewHistory()">📜 History</div>
+        <div class="context-menu-item" onclick="showAgentMetadata()">🧠 Agent View</div>
+        <div class="context-menu-item" onclick="triggerVisualFusion()">⚡ Visual Fusion</div>
+        <div class="context-menu-item danger" onclick="quarantineFile()">🚫 Quarantine</div>
+    </div>
+
+    <div class="agent-popup" id="agentPopup">
+        <div class="agent-metadata">
+            <div><strong id="agentName">Agent</strong></div>
+            <div id="agentType">Type: Runtime</div>
+            <div id="agentEntropy">Entropy: 0.50</div>
+            <div id="agentStatus">Status: Active</div>
+        </div>
+        <div class="agent-capabilities" id="agentCapabilities">
+            <!-- Capabilities will be populated here -->
+        </div>
+        <div style="margin-top: 10px;">
+            <button class="btn" onclick="fuseWithAgent()" style="margin-right: 8px;">🔗 Fuse</button>
+            <button class="btn danger" onclick="hideAgentPopup()">❌ Close</button>
+        </div>
+    </div>
+
+    <div class="glyph-canvas" id="glyphCanvas"></div>
+
+    <script>
+        // Enhanced File Manager with Swarm Integration
+        class SwarmFileManager {
+            constructor() {
+                this.files = [];
+                this.filteredFiles = [];
+                this.currentPath = '/';
+                this.sortColumn = 0;
+                this.sortDirection = 'asc';
+                this.contextMenu = document.getElementById('contextMenu');
+                this.selectedFile = null;
+
+                // Initialize components
+                this.initializeEventListeners();
+                this.loadFiles();
+                this.startEntropyMonitoring();
+
+                console.log('🧠 Swarm File Manager initialized');
+            }
+
+            initializeEventListeners() {
+                // Context menu
+                document.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    const target = e.target.closest('tr');
+                    if (target) {
+                        this.showContextMenu(e, target);
+                    }
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!this.contextMenu.contains(e.target)) {
+                        this.hideContextMenu();
+                    }
+                });
+
+                // Search functionality
+                document.getElementById('searchInput').addEventListener('input', (e) => {
+                    this.filterFiles(e.target.value);
+                });
+            }
+
+            async loadFiles() {
+                try {
+                    // Use native File System Access API for real filesystem access
+                    if (!window.showDirectoryPicker) {
+                        throw new Error('File System Access API not available. Use Chrome/Edge 86+ with HTTPS or localhost.');
+                    }
+
+                    const dirHandle = await showDirectoryPicker({ mode: 'read' });
+                    await this.readDirectory(dirHandle);
+
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('fileTable').style.display = 'table';
+
+                } catch (error) {
+                    console.error('❌ Failed to load files:', error);
+                    document.getElementById('loading').innerHTML = `❌ ${error.message}`;
+                }
+            }
+
+            async readDirectory(dirHandle) {
+                this.files = [];
+                this.currentDirHandle = dirHandle;
+
+                try {
+                    for await (const [name, handle] of dirHandle) {
+                        const isDir = handle.kind === 'directory';
+                        let size = 0;
+                        let mtime = 0;
+
+                        if (!isDir) {
+                            try {
+                                const file = await handle.getFile();
+                                size = file.size;
+                                mtime = file.lastModified;
+                            } catch (e) {
+                                console.warn(`Could not read file ${name}:`, e);
+                            }
+                        }
+
+                        const file = {
+                            name,
+                            path: name,
+                            isDir,
+                            size,
+                            sizeStr: this.formatBytes(size),
+                            modified: Math.floor(mtime / 1000), // Convert to seconds for compatibility
+                            modifiedStr: mtime ? new Date(mtime).toLocaleString() : 'Unknown',
+                            entropy: Math.random(), // Will be updated by entropy monitoring
+                            agentStatus: 'inactive',
+                            handle, // Keep reference to file handle
+                            // Visual agentic properties
+                            glyphPosition: null,
+                            fusionTrails: [],
+                            visualMetadata: this.generateVisualMetadata(name, isDir, size)
+                        };
+
+                        this.files.push(file);
+                    }
+
+                    this.filteredFiles = [...this.files];
+                    this.renderFiles();
+                    this.updateStats();
+                    this.initializeVisualSwarm();
+
+                } catch (error) {
+                    console.error('❌ Error reading directory:', error);
+                    throw error;
+                }
+            }
+
+            generateVisualMetadata(name, isDir, size) {
+                const metadata = {
+                    type: isDir ? 'folder' : this.getFileType(name),
+                    capabilities: this.determineCapabilities(name, isDir),
+                    visualIcon: this.getVisualIcon(name, isDir),
+                    entropy: Math.random(),
+                    syncStatus: 'local'
+                };
+
+                // Determine agent type based on file characteristics
+                if (name.includes('.exe') || name.includes('.dll')) {
+                    metadata.agentType = 'runtime';
+                    metadata.capabilities.push('execute', 'compile');
+                } else if (name.includes('.txt') || name.includes('.md')) {
+                    metadata.agentType = 'memory';
+                    metadata.capabilities.push('context', 'memory');
+                } else if (name.includes('.html') || name.includes('.js')) {
+                    metadata.agentType = 'interface';
+                    metadata.capabilities.push('ui', 'interaction');
+                } else if (name.includes('.json')) {
+                    metadata.agentType = 'metadata';
+                    metadata.capabilities.push('config', 'data');
+                } else {
+                    metadata.agentType = 'file';
+                    metadata.capabilities.push('storage');
+                }
+
+                return metadata;
+            }
+
+            getFileType(name) {
+                const ext = name.split('.').pop().toLowerCase();
+                const typeMap = {
+                    'exe': 'executable', 'dll': 'library', 'txt': 'text',
+                    'md': 'markdown', 'html': 'web', 'js': 'script',
+                    'json': 'data', 'png': 'image', 'jpg': 'image',
+                    'mp4': 'video', 'zip': 'archive', 'pdf': 'document'
+                };
+                return typeMap[ext] || 'file';
+            }
+
+            determineCapabilities(name, isDir) {
+                const caps = [];
+
+                if (isDir) {
+                    caps.push('cluster', 'organize');
+                } else {
+                    if (name.includes('.exe')) caps.push('execute', 'runtime');
+                    if (name.includes('.txt') || name.includes('.md')) caps.push('memory', 'context');
+                    if (name.includes('.html')) caps.push('interface', 'render');
+                    if (name.includes('.js')) caps.push('logic', 'automation');
+                    if (name.includes('.json')) caps.push('config', 'metadata');
+                }
+
+                return caps;
+            }
+
+            getVisualIcon(name, isDir) {
+                if (isDir) return '📁';
+                const ext = name.split('.').pop().toLowerCase();
+                const iconMap = {
+                    'exe': '⚙️', 'txt': '📄', 'md': '📝', 'html': '🌐',
+                    'js': '⚡', 'json': '⚙️', 'png': '🖼️', 'jpg': '🖼️',
+                    'mp4': '🎥', 'zip': '📦', 'pdf': '📋'
+                };
+                return iconMap[ext] || '📄';
+            }
+
+            renderFiles() {
+                const tbody = document.getElementById('fileBody');
+                tbody.innerHTML = '';
+
+                this.filteredFiles.forEach((file, index) => {
+                    const row = document.createElement('tr');
+                    row.dataset.path = file.path;
+                    row.style.position = 'relative';
+
+                    // Add glyph overlay for visual agentic mode
+                    this.addFileGlyph(row, file, index);
+
+                    // Name column
+                    const nameCell = document.createElement('td');
+                    const link = document.createElement('a');
+                    link.href = file.path;
+                    link.className = 'file-link';
+
+                    const icon = document.createElement('span');
+                    icon.className = `file-icon ${file.isDir ? 'icon-dir' : 'icon-file'}`;
+                    link.appendChild(icon);
+
+                    const nameText = document.createTextNode(file.name + (file.isDir ? '/' : ''));
+                    link.appendChild(nameText);
+
+                    nameCell.appendChild(link);
+                    row.appendChild(nameCell);
+
+                    // Size column
+                    const sizeCell = document.createElement('td');
+                    sizeCell.className = 'file-size';
+                    sizeCell.textContent = file.sizeStr;
+                    sizeCell.dataset.value = file.size;
+                    row.appendChild(sizeCell);
+
+                    // Modified column
+                    const modifiedCell = document.createElement('td');
+                    modifiedCell.className = 'file-date';
+                    modifiedCell.textContent = file.modifiedStr;
+                    modifiedCell.dataset.value = file.modified;
+                    row.appendChild(modifiedCell);
+
+                    // Agent status column with visual indicators
+                    const statusCell = document.createElement('td');
+                    const status = document.createElement('span');
+                    status.className = `agent-status ${file.agentStatus}`;
+                    status.textContent = file.agentStatus;
+                    status.style.color = file.agentStatus === 'active' ? '#00ff00' : '#888';
+                    statusCell.appendChild(status);
+
+                    // Add visual entropy indicator
+                    if (file.entropy > 0.7) {
+                        const entropyIndicator = document.createElement('span');
+                        entropyIndicator.textContent = '⚡';
+                        entropyIndicator.style.color = '#ffaa00';
+                        entropyIndicator.style.marginLeft = '5px';
+                        statusCell.appendChild(entropyIndicator);
+                    }
+
+                    row.appendChild(statusCell);
+                    tbody.appendChild(row);
+                });
+
+                // Update glyph positions after rendering
+                setTimeout(() => this.updateGlyphPositions(), 100);
+            }
+
+            addFileGlyph(row, file, index) {
+                // Create glyph overlay for visual agentic mode
+                const glyph = document.createElement('div');
+                glyph.className = `file-glyph ${this.getGlyphClass(file)}`;
+                glyph.style.position = 'absolute';
+                glyph.style.left = '-15px';
+                glyph.style.top = '50%';
+                glyph.style.transform = 'translateY(-50%)';
+
+                // Store glyph position reference
+                file.glyphElement = glyph;
+                file.glyphPosition = { x: 0, y: 0 };
+
+                // Add hover interaction for agent metadata
+                glyph.addEventListener('mouseenter', (e) => {
+                    this.showAgentMetadata(file, e);
+                });
+
+                glyph.addEventListener('mouseleave', () => {
+                    this.hideAgentPopup();
+                });
+
+                row.appendChild(glyph);
+            }
+
+            getGlyphClass(file) {
+                if (file.agentStatus === 'quarantined') return 'glyph-quarantined';
+                if (file.agentStatus === 'fused') return 'glyph-fused';
+                if (file.entropy > 0.8) return 'glyph-high-entropy';
+                return 'glyph-agent';
+            }
+
+            initializeVisualSwarm() {
+                // Initialize visual swarm components
+                this.browserTabs = this.detectBrowserTabs();
+                this.rdpSessions = [];
+                this.fusionTrails = [];
+
+                // Start visual update loop
+                this.startVisualUpdateLoop();
+
+                console.log('🧠 Visual agentic swarm initialized');
+            }
+
+            detectBrowserTabs() {
+                // Detect browser tabs for visual introspection
+                const tabs = [];
+
+                // Simulate browser tab detection
+                if (window.location.hostname === 'localhost') {
+                    tabs.push({
+                        title: 'Swarm File Manager',
+                        url: window.location.href,
+                        agentType: 'interface',
+                        entropy: 0.3,
+                        syncStatus: 'local'
+                    });
+                }
+
+                return tabs;
+            }
+
+            startVisualUpdateLoop() {
+                setInterval(() => {
+                    this.updateVisualElements();
+                }, 2000); // Update every 2 seconds
+            }
+
+            updateVisualElements() {
+                // Update glyph positions
+                this.updateGlyphPositions();
+
+                // Update fusion trails
+                this.updateFusionTrails();
+
+                // Update browser tab visualization
+                this.updateBrowserTabVisualization();
+
+                // Update RDP session visualization
+                this.updateRDPSessionVisualization();
+            }
+
+            updateGlyphPositions() {
+                const rows = document.querySelectorAll('#fileBody tr');
+                rows.forEach((row, index) => {
+                    if (index < this.filteredFiles.length) {
+                        const file = this.filteredFiles[index];
+                        const glyph = file.glyphElement;
+
+                        if (glyph) {
+                            const rect = row.getBoundingClientRect();
+                            const containerRect = document.querySelector('.file-container').getBoundingClientRect();
+
+                            file.glyphPosition = {
+                                x: rect.left - containerRect.left - 20,
+                                y: rect.top - containerRect.top + rect.height / 2
+                            };
+
+                            glyph.style.left = `${file.glyphPosition.x}px`;
+                            glyph.style.top = `${file.glyphPosition.y}px`;
+                        }
+                    }
+                });
+            }
+
+            updateFusionTrails() {
+                // Create fusion trails between related files
+                const activeAgents = this.filteredFiles.filter(f => f.agentStatus === 'active');
+
+                // Remove old trails
+                document.querySelectorAll('.fusion-trail').forEach(trail => trail.remove());
+
+                // Create new trails between high-entropy agents
+                for (let i = 0; i < activeAgents.length - 1; i++) {
+                    const agent1 = activeAgents[i];
+                    const agent2 = activeAgents[i + 1];
+
+                    if (agent1.glyphPosition && agent2.glyphPosition && agent1.entropy > 0.7) {
+                        this.createFusionTrail(agent1.glyphPosition, agent2.glyphPosition);
+                    }
+                }
+            }
+
+            createFusionTrail(pos1, pos2) {
+                const trail = document.createElement('div');
+                trail.className = 'fusion-trail';
+
+                const deltaX = pos2.x - pos1.x;
+                const deltaY = pos2.y - pos1.y;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+                trail.style.left = `${pos1.x}px`;
+                trail.style.top = `${pos1.y}px`;
+                trail.style.width = `${distance}px`;
+                trail.style.transform = `rotate(${Math.atan2(deltaY, deltaX)}rad)`;
+
+                document.querySelector('.file-container').appendChild(trail);
+
+                // Remove trail after animation
+                setTimeout(() => trail.remove(), 3000);
+            }
+
+            updateBrowserTabVisualization() {
+                // Update browser tab glyphs (if any)
+                // This would integrate with browser extension APIs in a real implementation
+            }
+
+            updateRDPSessionVisualization() {
+                // Update RDP session visual indicators
+                // This would show remote agent presence
+            }
+
+            showAgentMetadata(file, event) {
+                const popup = document.getElementById('agentPopup');
+                const agentName = document.getElementById('agentName');
+                const agentType = document.getElementById('agentType');
+                const agentEntropy = document.getElementById('agentEntropy');
+                const agentStatus = document.getElementById('agentStatus');
+                const agentCapabilities = document.getElementById('agentCapabilities');
+
+                // Store current file for fusion operations
+                this.currentAgentFile = file;
+
+                // Update popup content
+                agentName.textContent = file.name;
+                agentType.textContent = `Type: ${file.visualMetadata.agentType}`;
+                agentEntropy.textContent = `Entropy: ${file.entropy.toFixed(2)}`;
+                agentStatus.textContent = `Status: ${file.agentStatus}`;
+
+                // Update capabilities
+                agentCapabilities.innerHTML = '';
+                file.visualMetadata.capabilities.forEach(cap => {
+                    const tag = document.createElement('span');
+                    tag.className = 'capability-tag';
+                    tag.textContent = cap;
+                    agentCapabilities.appendChild(tag);
+                });
+
+                // Position popup
+                popup.style.left = `${event.pageX + 10}px`;
+                popup.style.top = `${event.pageY - 10}px`;
+                popup.classList.add('show');
+
+                console.log(`🧠 Showing agent metadata for: ${file.name}`);
+            }
+
+            hideAgentPopup() {
+                document.getElementById('agentPopup').classList.remove('show');
+            }
+
+            async triggerVisualFusion() {
+                try {
+                    // Find high-entropy files for visual fusion
+                    const highEntropyFiles = this.files.filter(file => file.entropy > 0.7 && file.agentStatus === 'active');
+
+                    if (highEntropyFiles.length < 2) {
+                        this.showNotification('⚡ Need at least 2 high-entropy agents for visual fusion', 'info');
+                        return;
+                    }
+
+                    // Create visual fusion effect
+                    await this.createVisualFusion(highEntropyFiles);
+
+                    this.showNotification(`🔥 Visual fusion completed with ${highEntropyFiles.length} agents`, 'success');
+
+                } catch (error) {
+                    console.error('❌ Visual fusion failed:', error);
+                    this.showNotification('❌ Visual fusion failed', 'error');
+                }
+            }
+
+            async createVisualFusion(files) {
+                // Create fusion center point
+                const centerX = window.innerWidth / 2;
+                const centerY = window.innerHeight / 2;
+
+                // Animate files to center for fusion
+                for (const file of files) {
+                    if (file.glyphPosition) {
+                        await this.animateToCenter(file.glyphElement, file.glyphPosition, { x: centerX, y: centerY });
+                    }
+                }
+
+                // Create fusion explosion effect
+                this.createFusionExplosion(centerX, centerY);
+
+                // Create new fused agent
+                const fusedAgent = this.createFusedAgent(files);
+
+                // Animate back to original positions
+                setTimeout(() => {
+                    files.forEach((file, index) => {
+                        if (file.glyphElement) {
+                            const originalPos = this.getOriginalPosition(index);
+                            this.animateToPosition(file.glyphElement, { x: centerX, y: centerY }, originalPos);
+                        }
+                    });
+                }, 1000);
+            }
+
+            async animateToCenter(element, from, to) {
+                return new Promise(resolve => {
+                    const duration = 800;
+                    const start = Date.now();
+
+                    const animate = () => {
+                        const elapsed = Date.now() - start;
+                        const progress = Math.min(elapsed / duration, 1);
+
+                        const currentX = from.x + (to.x - from.x) * this.easeInOut(progress);
+                        const currentY = from.y + (to.y - from.y) * this.easeInOut(progress);
+
+                        element.style.left = `${currentX}px`;
+                        element.style.top = `${currentY}px`;
+
+                        if (progress < 1) {
+                            requestAnimationFrame(animate);
+                        } else {
+                            resolve();
+                        }
+                    };
+
+                    animate();
+                });
+            }
+
+            animateToPosition(element, from, to) {
+                const duration = 600;
+                const start = Date.now();
+
+                const animate = () => {
+                    const elapsed = Date.now() - start;
+                    const progress = Math.min(elapsed / duration, 1);
+
+                    const currentX = from.x + (to.x - from.x) * this.easeInOut(progress);
+                    const currentY = from.y + (to.y - from.y) * this.easeInOut(progress);
+
+                    element.style.left = `${currentX}px`;
+                    element.style.top = `${currentY}px`;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    }
+                };
+
+                animate();
+            }
+
+            easeInOut(t) {
+                return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+            }
+
+            createFusionExplosion(x, y) {
+                // Create particle explosion effect
+                for (let i = 0; i < 20; i++) {
+                    setTimeout(() => {
+                        this.createFusionParticle(x, y);
+                    }, i * 50);
+                }
+            }
+
+            createFusionParticle(x, y) {
+                const particle = document.createElement('div');
+                particle.style.position = 'fixed';
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                particle.style.width = '4px';
+                particle.style.height = '4px';
+                particle.style.background = '#ffaa00';
+                particle.style.borderRadius = '50%';
+                particle.style.pointerEvents = 'none';
+                particle.style.zIndex = '1000';
+
+                document.body.appendChild(particle);
+
+                // Animate particle outward
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 100;
+                const duration = 1000 + Math.random() * 500;
+
+                const endX = x + Math.cos(angle) * distance;
+                const endY = y + Math.sin(angle) * distance;
+
+                this.animateToPosition(particle, { x, y }, { x: endX, y: endY });
+
+                setTimeout(() => particle.remove(), duration);
+            }
+
+            createFusedAgent(sourceFiles) {
+                const fusedAgent = {
+                    name: `MegaAgent_${sourceFiles.length}`,
+                    type: 'fused',
+                    entropy: Math.max(...sourceFiles.map(f => f.entropy)),
+                    agentStatus: 'fused',
+                    capabilities: [...new Set(sourceFiles.flatMap(f => f.visualMetadata.capabilities))],
+                    sourceFiles: sourceFiles.map(f => f.name)
+                };
+
+                // Add to files list
+                fusedAgent.isDir = false;
+                fusedAgent.size = sourceFiles.reduce((sum, f) => sum + f.size, 0);
+                fusedAgent.sizeStr = this.formatBytes(fusedAgent.size);
+                fusedAgent.path = `fused_${Date.now()}`;
+                fusedAgent.visualMetadata = {
+                    type: 'fused',
+                    agentType: 'fusion',
+                    capabilities: fusedAgent.capabilities,
+                    visualIcon: '🔥'
+                };
+
+                this.files.push(fusedAgent);
+                this.filterFiles(document.getElementById('searchInput').value);
+
+                return fusedAgent;
+            }
+
+            getOriginalPosition(index) {
+                // Calculate approximate original position for animation
+                const rowHeight = 40;
+                const startY = 100; // Approximate header height
+
+                return {
+                    x: 100, // Left side
+                    y: startY + (index * rowHeight) + rowHeight / 2
+                };
+            }
+
+            fuseWithAgent() {
+                if (!this.currentAgentFile) return;
+
+                // Find another active agent to fuse with
+                const otherAgents = this.files.filter(f =>
+                    f.agentStatus === 'active' &&
+                    f.path !== this.currentAgentFile.path
+                );
+
+                if (otherAgents.length === 0) {
+                    this.showNotification('⚡ No other active agents to fuse with', 'info');
+                    return;
+                }
+
+                // Fuse with first available agent
+                const targetAgent = otherAgents[0];
+                this.createFusedAgent([this.currentAgentFile, targetAgent]);
+
+                this.hideAgentPopup();
+                this.showNotification(`🔥 Fused ${this.currentAgentFile.name} with ${targetAgent.name}`, 'success');
+            }
+
+            updateStats() {
+                const totalFiles = this.filteredFiles.length;
+                const avgEntropy = this.filteredFiles.length > 0 ?
+                    this.filteredFiles.reduce((sum, file) => sum + file.entropy, 0) / this.filteredFiles.length : 0;
+                const activeAgents = this.filteredFiles.filter(file => file.agentStatus === 'active').length;
+
+                document.getElementById('totalFiles').textContent = totalFiles;
+                document.getElementById('avgEntropy').textContent = avgEntropy.toFixed(2);
+                document.getElementById('activeAgents').textContent = activeAgents;
+
+                // Update entropy indicator
+                const entropyFill = document.getElementById('entropyFill');
+                const entropyValue = document.getElementById('entropyValue');
+
+                entropyFill.style.width = `${avgEntropy * 100}%`;
+                entropyValue.textContent = avgEntropy.toFixed(2);
+
+                // Update entropy bar color based on level
+                if (avgEntropy > 0.8) {
+                    entropyFill.style.background = 'linear-gradient(90deg, #ff4444 0%, #ffaa00 100%)';
+                } else if (avgEntropy > 0.5) {
+                    entropyFill.style.background = 'linear-gradient(90deg, #ffaa00 0%, #ffff00 100%)';
+                } else {
+                    entropyFill.style.background = 'linear-gradient(90deg, #00ffff 0%, #00ff00 100%)';
+                }
+            }
+
+            filterFiles(query) {
+                if (!query) {
+                    this.filteredFiles = [...this.files];
+                } else {
+                    const searchTerm = query.toLowerCase();
+                    this.filteredFiles = this.files.filter(file =>
+                        file.name.toLowerCase().includes(searchTerm)
+                    );
+                }
+
+                this.renderFiles();
+                this.updateStats();
+            }
+
+            sortTable(column) {
+                this.sortColumn = column;
+                this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+
+                this.filteredFiles.sort((a, b) => {
+                    let valueA, valueB;
+
+                    switch (column) {
+                        case 0: // Name
+                            valueA = a.name.toLowerCase();
+                            valueB = b.name.toLowerCase();
+                            break;
+                        case 1: // Size
+                            valueA = a.size;
+                            valueB = b.size;
+                            break;
+                        case 2: // Modified
+                            valueA = a.modified;
+                            valueB = b.modified;
+                            break;
+                        case 3: // Agent Status
+                            valueA = a.agentStatus;
+                            valueB = b.agentStatus;
+                            break;
+                        default:
+                            return 0;
+                    }
+
+                    if (this.sortDirection === 'asc') {
+                        return valueA > valueB ? 1 : -1;
+                    } else {
+                        return valueA < valueB ? 1 : -1;
+                    }
+                });
+
+                this.renderFiles();
+            }
+
+            showContextMenu(e, target) {
+                this.selectedFile = target.dataset.path;
+                this.contextMenu.classList.add('show');
+                this.contextMenu.style.left = e.pageX + 'px';
+                this.contextMenu.style.top = e.pageY + 'px';
+            }
+
+            hideContextMenu() {
+                this.contextMenu.classList.remove('show');
+            }
+
+            startEntropyMonitoring() {
+                // Simulate entropy changes over time
+                setInterval(() => {
+                    this.files.forEach(file => {
+                        // Simulate entropy fluctuations
+                        file.entropy += (Math.random() - 0.5) * 0.1;
+                        file.entropy = Math.max(0, Math.min(1, file.entropy));
+
+                        // Update agent status based on entropy
+                        file.agentStatus = file.entropy > 0.7 ? 'active' : 'inactive';
+                    });
+
+                    this.updateStats();
+                    this.renderFiles();
+                }, 3000); // Update every 3 seconds
+            }
+
+            async triggerFusion() {
+                try {
+                    // Find high-entropy files for fusion
+                    const highEntropyFiles = this.files.filter(file => file.entropy > 0.8);
+
+                    if (highEntropyFiles.length < 2) {
+                        alert('Need at least 2 high-entropy files for fusion');
+                        return;
+                    }
+
+                    // Simulate fusion process
+                    const fusedFile = {
+                        name: `MegaAgent_${highEntropyFiles.length}`,
+                        entropy: Math.max(...highEntropyFiles.map(f => f.entropy)),
+                        agentStatus: 'fused',
+                        size: highEntropyFiles.reduce((sum, f) => sum + f.size, 0),
+                        sizeStr: this.formatBytes(highEntropyFiles.reduce((sum, f) => sum + f.size, 0))
+                    };
+
+                    // Add fused agent to the list
+                    this.files.push(fusedFile);
+                    this.filterFiles(document.getElementById('searchInput').value);
+
+                    // Visual feedback
+                    this.showNotification(`🔥 Fusion completed: ${fusedFile.name}`, 'success');
+
+                } catch (error) {
+                    console.error('❌ Fusion failed:', error);
+                    this.showNotification('❌ Fusion failed', 'error');
+                }
+            }
+
+            async quarantineCheck() {
+                try {
+                    // Find suspicious files (high entropy, large size)
+                    const suspiciousFiles = this.files.filter(file =>
+                        file.entropy > 0.9 || file.size > 10000000
+                    );
+
+                    if (suspiciousFiles.length === 0) {
+                        this.showNotification('✅ No suspicious files found', 'success');
+                        return;
+                    }
+
+                    // Quarantine suspicious files
+                    suspiciousFiles.forEach(file => {
+                        file.agentStatus = 'quarantined';
+                        file.quarantined = true;
+                    });
+
+                    this.renderFiles();
+                    this.updateStats();
+                    this.showNotification(`🚫 Quarantined ${suspiciousFiles.length} files`, 'warning');
+
+                } catch (error) {
+                    console.error('❌ Quarantine check failed:', error);
+                    this.showNotification('❌ Quarantine check failed', 'error');
+                }
+            }
+
+            formatBytes(bytes) {
+                if (bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: ${type === 'error' ? 'rgba(255, 68, 68, 0.9)' : type === 'warning' ? 'rgba(255, 170, 0, 0.9)' : 'rgba(0, 255, 255, 0.9)'};
+                    color: #000;
+                    padding: 12px 20px;
+                    border-radius: 8px;
+                    z-index: 1001;
+                    backdrop-filter: blur(10px);
+                    animation: slideIn 0.3s ease;
+                `;
+
+                document.body.appendChild(notification);
+
+                setTimeout(() => {
+                    notification.style.animation = 'slideOut 0.3s ease forwards';
+                    setTimeout(() => notification.remove(), 300);
+                }, 3000);
+            }
+
+            refreshFiles() {
+                this.loadFiles();
+                this.showNotification('🔄 Files refreshed', 'success');
+            }
+
+            clearSearch() {
+                document.getElementById('searchInput').value = '';
+                this.filterFiles('');
+            }
+        }
+
+        // Initialize file manager when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.fileManager = new SwarmFileManager();
+        });
+
+        // Global functions for HTML onclick handlers
+        function filterFiles() {
+            window.fileManager.filterFiles(document.getElementById('searchInput').value);
+        }
+
+        function clearSearch() {
+            window.fileManager.clearSearch();
+        }
+
+        function refreshFiles() {
+            window.fileManager.refreshFiles();
+        }
+
+        function triggerFusion() {
+            window.fileManager.triggerFusion();
+        }
+
+        function quarantineCheck() {
+            window.fileManager.quarantineCheck();
+        }
+
+        function sortTable(column) {
+            window.fileManager.sortTable(column);
+        }
+
+        // Context menu functions
+        function viewFileInfo() {
+            const file = window.fileManager.files.find(f => f.path === window.fileManager.selectedFile);
+            if (file) {
+                alert(`File: ${file.name}\nSize: ${file.sizeStr}\nEntropy: ${file.entropy.toFixed(2)}\nStatus: ${file.agentStatus}`);
+            }
+        }
+
+        function agentifyFile() {
+            const file = window.fileManager.files.find(f => f.path === window.fileManager.selectedFile);
+            if (file) {
+                file.agentStatus = 'active';
+                window.fileManager.renderFiles();
+                window.fileManager.updateStats();
+                window.fileManager.showNotification(`🤖 Agentified: ${file.name}`, 'success');
+            }
+        }
+
+        function calculateEntropy() {
+            const file = window.fileManager.files.find(f => f.path === window.fileManager.selectedFile);
+            if (file) {
+                // Simulate entropy calculation
+                file.entropy = Math.random();
+                window.fileManager.renderFiles();
+                window.fileManager.updateStats();
+                window.fileManager.showNotification(`📊 Entropy calculated: ${file.entropy.toFixed(2)}`, 'info');
+            }
+        }
+
+        function viewHistory() {
+            window.fileManager.showNotification('📜 History view not implemented yet', 'info');
+        }
+
+        function quarantineFile() {
+            const file = window.fileManager.files.find(f => f.path === window.fileManager.selectedFile);
+            if (file) {
+                file.agentStatus = 'quarantined';
+                window.fileManager.renderFiles();
+                window.fileManager.updateStats();
+                window.fileManager.showNotification(`🚫 Quarantined: ${file.name}`, 'warning');
+            }
+        }
+
+        function showAgentMetadata() {
+            const file = window.fileManager.files.find(f => f.path === window.fileManager.selectedFile);
+            if (file) {
+                // Show agent metadata popup
+                window.fileManager.showAgentMetadata(file, { pageX: 100, pageY: 100 });
+            }
+        }
+
+        function triggerVisualFusion() {
+            window.fileManager.triggerVisualFusion();
+        }
+
+        function fuseWithAgent() {
+            window.fileManager.fuseWithAgent();
+        }
+
+        function hideAgentPopup() {
+            window.fileManager.hideAgentPopup();
+        }
+    </script>
+
+    <!-- BigDaddyG Auto-Connection Script -->
+    <script>
+    (function() {
+        console.log('🔗 BigDaddyG Auto-Connection loading...');
+        
+        // Auto-connection configuration
+        const config = {
+            mainServer: 'http://localhost:3000',
+            websocket: 'ws://localhost:8001',
+            fallback: 'http://localhost:3003',
+            timeout: 5000
+        };
+        
+        // Connection manager
+        class BigDaddyGConnection {
+            constructor() {
+                this.connected = false;
+                this.fallbackMode = false;
+                this.ws = null;
+                this.retryCount = 0;
+                this.maxRetries = 3;
+            }
+            
+            async connect() {
+                try {
+                    // Try main WebSocket first
+                    await this.connectWebSocket();
+                } catch (error) {
+                    console.log('⚠️ Main connection failed, trying fallback...');
+                    await this.connectFallback();
+                }
+            }
+            
+            async connectWebSocket() {
+                return new Promise((resolve, reject) => {
+                    this.ws = new WebSocket(config.websocket);
+                    
+                    this.ws.onopen = () => {
+                        console.log('✅ Connected to BigDaddyG WebSocket');
+                        this.connected = true;
+                        this.fallbackMode = false;
+                        resolve();
+                    };
+                    
+                    this.ws.onerror = (error) => {
+                        console.log('❌ WebSocket connection failed:', error);
+                        reject(error);
+                    };
+                    
+                    this.ws.onclose = () => {
+                        this.connected = false;
+                        if (this.retryCount < this.maxRetries) {
+                            this.retryCount++;
+                            console.log(`🔄 Retrying connection (${this.retryCount}/${this.maxRetries})...`);
+                            setTimeout(() => this.connect(), 2000);
+                        }
+                    };
+                    
+                    // Timeout
+                    setTimeout(() => {
+                        if (!this.connected) {
+                            this.ws.close();
+                            reject(new Error('Connection timeout'));
+                        }
+                    }, config.timeout);
+                });
+            }
+            
+            async connectFallback() {
+                try {
+                    const response = await fetch(config.fallback + '/api/fallback/status');
+                    const data = await response.json();
+                    console.log('✅ Connected to BigDaddyG Fallback mode');
+                    this.connected = true;
+                    this.fallbackMode = true;
+                } catch (error) {
+                    console.log('❌ Fallback connection also failed:', error);
+                    throw error;
+                }
+            }
+            
+            send(message) {
+                if (this.connected && !this.fallbackMode && this.ws) {
+                    this.ws.send(JSON.stringify(message));
+                } else if (this.fallbackMode) {
+                    // Handle fallback mode
+                    this.handleFallbackMessage(message);
+                }
+            }
+            
+            handleFallbackMessage(message) {
+                console.log('📤 Fallback mode - message:', message);
+                // Implement fallback message handling
+            }
+        }
+        
+        // Initialize connection
+        window.BigDaddyGConnection = new BigDaddyGConnection();
+        window.BigDaddyGConnection.connect();
+        
+        // Global functions for easy use
+        window.bigdaddyg = {
+            send: (msg) => window.BigDaddyGConnection.send(msg),
+            connected: () => window.BigDaddyGConnection.connected,
+            fallback: () => window.BigDaddyGConnection.fallbackMode
+        };
+        
+        console.log('🎉 BigDaddyG Auto-Connection ready!');
+    })();
+    </script>
+    <!-- End BigDaddyG Auto-Connection Script -->
+</body>
+</html>

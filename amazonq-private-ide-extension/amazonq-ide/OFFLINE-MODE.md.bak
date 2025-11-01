@@ -1,0 +1,208 @@
+# Amazon Q IDE - Offline Mode
+
+## Overview
+
+Amazon Q IDE works perfectly as a standalone text editor without any credentials or cloud services.
+
+## Features Available Without Credentials
+
+### Core Editor
+- Syntax highlighting for 20+ languages
+- Code folding
+- Find and replace
+- Multi-file editing
+- Auto-save
+
+### File Management
+- Create, edit, delete files
+- Directory navigation
+- File tree view
+- Drag and drop
+- Recent files
+
+### Search & Navigation
+- Global search (Ctrl+Shift+F)
+- Search in files
+- Regex support
+- Replace in files
+- Command palette (Ctrl+Shift+P)
+
+### Terminal
+- Integrated terminal
+- Command execution
+- Multiple sessions
+- Shell integration
+
+### Git Integration
+- Status tracking
+- Diff viewer
+- Commit interface
+- Branch management
+- History viewer
+
+### Debugging
+- Breakpoint management
+- Step controls
+- Variable inspection
+- Call stack viewer
+
+## Features Requiring Credentials
+
+### AWS Services (Optional)
+- Bedrock AI code generation
+- Lambda function management
+- S3 file storage
+- EC2 instance control
+- CloudFormation stacks
+- Cost tracking
+
+### Cloud Storage (Optional)
+- Dropbox integration
+- Google Drive sync
+- Cloud file import
+
+## Quick Start (No Credentials)
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Start server (no .env needed)
+node server/basic-server.js
+
+# 3. Open browser
+http://localhost:3000
+```
+
+The IDE will automatically detect no credentials and run in offline mode.
+
+## Desktop App (No Credentials)
+
+```bash
+# Run Electron app
+npm start
+
+# Or install the .exe
+dist/Amazon Q IDE Setup 1.0.0.exe
+```
+
+Works completely offline with full file system access.
+
+## Mode Detection
+
+The IDE automatically detects available credentials:
+
+**Offline Mode:**
+- No AWS credentials → AWS features disabled
+- No cloud tokens → Cloud storage disabled
+- All local features remain fully functional
+
+**Online Mode:**
+- AWS credentials found → AWS features enabled
+- Cloud tokens found → Cloud storage enabled
+- All features available
+
+## Status Check
+
+```bash
+# Check current mode
+curl http://localhost:3000/api/status
+
+# Response in offline mode:
+{
+  "mode": "offline",
+  "features": [
+    "File Editor",
+    "Syntax Highlighting",
+    "File Management",
+    "Search & Replace",
+    "Terminal",
+    "Git Integration"
+  ],
+  "notice": {
+    "message": "Running in offline mode - File editor and local features available"
+  }
+}
+```
+
+## Adding Credentials Later
+
+Simply create `.env` file and restart:
+
+```env
+# Optional - Add only what you need
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=your_key
+AWS_SECRET_ACCESS_KEY=your_secret
+
+# Optional - Cloud storage
+DROPBOX_ACCESS_TOKEN=your_token
+```
+
+Restart server and features will be enabled automatically.
+
+## Use Cases
+
+### Offline Text Editor
+- Edit code without internet
+- Local project development
+- Quick file editing
+- Git operations
+
+### Learning & Testing
+- Learn IDE features
+- Test workflows
+- Practice coding
+- No cloud costs
+
+### Privacy-Focused
+- No data sent to cloud
+- All files stay local
+- No tracking
+- Complete privacy
+
+### Gradual Adoption
+- Start with local features
+- Add AWS when needed
+- Enable cloud storage later
+- Pay only for what you use
+
+## Comparison
+
+| Feature | Offline Mode | Online Mode |
+|---------|-------------|-------------|
+| File Editor | ✓ | ✓ |
+| Syntax Highlighting | ✓ | ✓ |
+| File Management | ✓ | ✓ |
+| Search & Replace | ✓ | ✓ |
+| Terminal | ✓ | ✓ |
+| Git Integration | ✓ | ✓ |
+| Debugging | ✓ | ✓ |
+| AWS Services | ✗ | ✓ |
+| AI Code Gen | ✗ | ✓ |
+| Cloud Storage | ✗ | ✓ |
+| Cost | Free | Pay per use |
+
+## Benefits of Offline Mode
+
+1. **Zero Cost** - No cloud charges
+2. **Privacy** - All data stays local
+3. **Speed** - No network latency
+4. **Reliability** - Works without internet
+5. **Simplicity** - No configuration needed
+
+## Upgrading to Online Mode
+
+When you're ready for cloud features:
+
+1. Create AWS account (free tier available)
+2. Get credentials
+3. Add to `.env`
+4. Restart IDE
+5. Cloud features activate automatically
+
+No code changes needed - the IDE adapts automatically.
+
+---
+
+**Amazon Q IDE: Full-featured text editor that works offline, scales to enterprise cloud when needed**
